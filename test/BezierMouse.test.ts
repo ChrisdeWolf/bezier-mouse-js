@@ -4,6 +4,8 @@ import sinon from "sinon";
 import sinonChai from "sinon-chai";
 import { BezierMouse } from "../src/BezierMouse.js";
 import utils from "../src/utils.js";
+import { createNutJsDriver } from "../src/nutJsDriver.js";
+import type { MouseDriver } from "../src/types.js";
 
 const { expect } = chai;
 chai.use(sinonChai);
@@ -23,15 +25,6 @@ function createNutJsMock() {
         public y: number,
       ) {}
     },
-    Region: class {
-      constructor(
-        public left: number,
-        public top: number,
-        public width: number,
-        public height: number,
-      ) {}
-    },
-    randomPointIn: sinon.stub().resolves({ x: 605, y: 605 }),
   };
 }
 
@@ -51,7 +44,7 @@ describe("BezierMouse", () => {
 
     beforeEach(() => {
       mockNut = createNutJsMock();
-      (bezMouse as any).getNutJs = sinon.stub().resolves(mockNut);
+      bezMouse = new BezierMouse({ driver: createNutJsDriver(mockNut) });
     });
 
     it("moves the mouse to position", async () => {
@@ -75,7 +68,7 @@ describe("BezierMouse", () => {
 
     beforeEach(() => {
       mockNut = createNutJsMock();
-      (bezMouse as any).getNutJs = sinon.stub().resolves(mockNut);
+      bezMouse = new BezierMouse({ driver: createNutJsDriver(mockNut) });
     });
 
     it("moves the mouse to position", async () => {
@@ -104,7 +97,7 @@ describe("BezierMouse", () => {
 
     beforeEach(() => {
       mockNut = createNutJsMock();
-      (bezMouse as any).getNutJs = sinon.stub().resolves(mockNut);
+      bezMouse = new BezierMouse({ driver: createNutJsDriver(mockNut) });
       randintSpy = sinon.stub(utils, "randint").returns(3);
     });
 
@@ -125,6 +118,87 @@ describe("BezierMouse", () => {
     it("can use exact finish position coordinates by passing opts.preciseClick", async () => {
       await bezMouse.move(initPos, finPos, { preciseClick: true });
       expect(utils.randint).to.have.callCount(4);
+    });
+  });
+
+  describe("custom driver", () => {
+    let driver: { [K in keyof MouseDriver]: sinon.SinonStub };
+
+    beforeEach(() => {
+      driver = {
+        move: sinon.stub().resolves(),
+        click: sinon.stub().resolves(),
+        doubleClick: sinon.stub().resolves(),
+      };
+      bezMouse = new BezierMouse({ driver });
+    });
+
+    it("move hands the driver the whole path as plain points", async () => {
+      await bezMouse.move(initPos, finPos, { steps: 10 });
+      const path = driver.move.firstCall.args[0];
+      expect(path).to.have.lengthOf(11);
+      expect(path[0]).to.eql(initPos);
+    });
+
+    it("moveAndClick moves, then clicks with the button name", async () => {
+      await bezMouse.moveAndClick(initPos, finPos, "RIGHT");
+      expect(driver.click).to.have.been.calledOnceWithExactly("RIGHT");
+      expect(driver.move).to.have.been.calledBefore(driver.click);
+    });
+
+    it("moveAndDoubleClick moves, then double-clicks", async () => {
+      await bezMouse.moveAndDoubleClick(initPos, finPos);
+      expect(driver.doubleClick).to.have.been.calledOnceWithExactly("LEFT");
+      expect(driver.move).to.have.been.calledBefore(driver.doubleClick);
+    });
+
+    it("lands exactly on target with opts.preciseClick", async () => {
+      await bezMouse.move(initPos, finPos, { preciseClick: true });
+      expect(driver.move.firstCall.args[0].at(-1)).to.eql(finPos);
+    });
+
+    it("otherwise lands within a few pixels of the target", async () => {
+      for (let i = 0; i < 50; i++) {
+        await bezMouse.move(initPos, finPos);
+        const end = driver.move.lastCall.args[0].at(-1);
+        expect(end.x - finPos.x).to.be.within(0, 4);
+        expect(end.y - finPos.y).to.be.within(0, 4);
+      }
+    });
+  });
+
+  describe("createNutJsDriver", () => {
+    it("translates points and buttons into nut-js's own types", async () => {
+      const nut = createNutJsMock();
+      const driver = createNutJsDriver(nut);
+      await driver.move([{ x: 1, y: 2 }]);
+      await driver.click("MIDDLE");
+      expect(nut.mouse.move.firstCall.args[0][0]).to.be.instanceOf(nut.Point);
+      expect(nut.mouse.click).to.have.been.calledWith(nut.Button.MIDDLE);
+    });
+
+    it("sets nut-js's mouse speed only when one is given", () => {
+      const nut = createNutJsMock();
+      nut.mouse.config.mouseSpeed = 1;
+      createNutJsDriver(nut);
+      expect(nut.mouse.config.mouseSpeed).to.equal(1);
+      createNutJsDriver(nut, 250);
+      expect(nut.mouse.config.mouseSpeed).to.equal(250);
+    });
+  });
+
+  describe("constructor", () => {
+    it("still accepts a bare mouse speed", () => {
+      expect((new BezierMouse(250) as any).mouseSpeed).to.equal(250);
+    });
+
+    it("accepts a config object", () => {
+      expect((new BezierMouse({ mouseSpeed: 250 }) as any).mouseSpeed).to.equal(250);
+    });
+
+    it("defaults mouse speed to 100", () => {
+      expect((new BezierMouse() as any).mouseSpeed).to.equal(100);
+      expect((new BezierMouse({}) as any).mouseSpeed).to.equal(100);
     });
   });
 
