@@ -1,8 +1,16 @@
 import { Bezier } from "bezier-js";
 import utils from "./utils.js";
-import type { Point, BezierMouseOptions, ClickType } from "./types.js";
+import type {
+  Point,
+  BezierMouseOptions,
+  ClickType,
+  Easing,
+  EasingFunction,
+  TimedPathOptions,
+  TimedPoint,
+} from "./types.js";
 
-const { abs, ceil, max } = Math;
+const { abs, ceil, hypot, log2, max, min } = Math;
 
 /**
  * The slice of the nut-js API this library uses. Declared structurally so
@@ -54,6 +62,39 @@ async function loadNutJs(): Promise<NutJsModule> {
       "Install it with: npm install @nut-tree-fork/nut-js"
   );
 }
+
+const EASINGS: Record<Exclude<Easing, EasingFunction>, EasingFunction> = {
+  linear: (t) => t,
+  easeIn: (t) => t * t,
+  easeOut: (t) => 1 - (1 - t) * (1 - t),
+  // Minimum-jerk profile, the standard model of point-to-point hand movement.
+  easeInOut: (t) => t * t * t * (10 + t * (6 * t - 15)),
+};
+
+function resolveEasing(easing: Easing = "linear"): EasingFunction {
+  if (typeof easing === "function") return easing;
+  const fn = EASINGS[easing];
+  if (!fn) {
+    throw new Error(
+      `bezier-mouse-js: unknown easing "${easing}". ` +
+        `Use one of ${Object.keys(EASINGS).join(", ")}, or a function.`
+    );
+  }
+  return fn;
+}
+
+/**
+ * Rough duration of a human pointing movement over `distance` pixels, in ms.
+ * Shaped like Fitts's law: time grows with the log of the distance, so a move
+ * across the screen takes longer than a nudge, but nowhere near
+ * proportionally. Roughly 0.5s for 100px and 0.85s for 800px.
+ */
+function estimateDuration(distance: number): number {
+  return 150 + 110 * log2(distance / 10 + 1);
+}
+
+// Each step's share of the total time varies by up to this much either way.
+const DELAY_JITTER_PERCENT = 25;
 
 // Minimum share of one axis' travel that the other axis may deviate by.
 const MIN_CROSS_AXIS_SPREAD = 0.25;
@@ -182,8 +223,67 @@ export class BezierMouse {
     opts: BezierMouseOptions = {}
   ): Point[] {
     const curve = this.cubicBezierCurve(initPos, finPos, opts);
-    const LUT = curve.getLUT(opts.steps || 100);
-    return LUT.map((point) => ({ x: point.x, y: point.y }));
+    const steps = opts.steps || 100;
+    const ease = resolveEasing(opts.easing);
+    const points: Point[] = [];
+    for (let i = 0; i <= steps; i++) {
+      // Pin the ends so the path starts and finishes exactly on target even
+      // if a custom easing function doesn't quite return 0 and 1.
+      const t = i === 0 ? 0 : i === steps ? 1 : min(1, max(0, ease(i / steps)));
+      const { x, y } = curve.get(t);
+      points.push({ x, y });
+    }
+    return points;
+  }
+
+  /**
+   * Generate a human-like path with timing: each point carries the delay to
+   * wait before moving to it. Use this when you drive the mouse yourself
+   * (Playwright, Puppeteer, ...) and need the pacing as well as the shape.
+   *
+   * Points are spaced with `"easeInOut"` easing unless `opts.easing` says
+   * otherwise, so the cursor accelerates and then slows into the target. The
+   * delays vary slightly from step to step and add up to `opts.duration`.
+   *
+   * @example
+   * ```ts
+   * import { setTimeout as sleep } from "node:timers/promises";
+   *
+   * for (const point of bezMouse.timedCurveTo(from, to)) {
+   *   await sleep(point.delay);
+   *   await page.mouse.move(point.x, point.y);
+   * }
+   * ```
+   *
+   * @param initPos - Start of the path.
+   * @param finPos - End of the path.
+   * @param opts - Curve and timing options.
+   * @returns `opts.steps + 1` timed points (101 by default).
+   */
+  timedCurveTo(
+    initPos: Point,
+    finPos: Point,
+    opts: TimedPathOptions = {}
+  ): TimedPoint[] {
+    const points = this.bezierCurveTo(initPos, finPos, {
+      ...opts,
+      easing: opts.easing ?? "easeInOut",
+    });
+    const distance = hypot(finPos.x - initPos.x, finPos.y - initPos.y);
+    const duration = max(0, opts.duration ?? estimateDuration(distance));
+
+    // One weight per step (the first point has nothing to wait for), scaled
+    // so that the delays add up to exactly `duration`.
+    const weights = points
+      .slice(1)
+      .map(() =>
+        utils.randint(100 - DELAY_JITTER_PERCENT, 100 + DELAY_JITTER_PERCENT)
+      );
+    const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+    return points.map((point, i) => ({
+      ...point,
+      delay: i === 0 ? 0 : (weights[i - 1] / totalWeight) * duration,
+    }));
   }
 
   /**
