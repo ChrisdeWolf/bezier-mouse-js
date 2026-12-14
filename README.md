@@ -51,10 +51,16 @@ await bezMouse.moveAndClick({ x: 100, y: 100 }, { x: 700, y: 700 });
 
 Full generated reference: **[API docs](https://chrisdewolf.github.io/bezier-mouse-js/)**.
 
-### `new BezierMouse(mouseSpeed?)`
+### `new BezierMouse(config?)`
+
+Pass a config object, or just a number as shorthand for `mouseSpeed`.
 
 | Param | Type | Default | Description |
 |-------|------|---------|-------------|
+| `config.mouseSpeed` | `number` | `100` | Mouse movement speed in pixels per second (used with nut-js) |
+| `config.driver` | `MouseDriver` | nut-js | What moves and clicks the mouse. See [Custom drivers](#custom-drivers) |
+
+-------|------|---------|-------------|
 | `mouseSpeed` | `number` | `100` | Mouse movement speed in pixels per second (used with nut-js) |
 
 ---
@@ -119,7 +125,7 @@ Compute a single pseudo-random Bezier control point. Pure math.
 
 ### `moveAndClick(initPos, finPos, clickType?, opts?)` → `Promise<void>`
 
-Move the mouse along a Bezier curve and click. **Requires nut-js.**
+Move the mouse along a Bezier curve and click. Uses nut-js unless you pass a [driver](#custom-drivers).
 
 | Param | Type | Default | Description |
 |-------|------|---------|-------------|
@@ -136,13 +142,13 @@ Move the mouse along a Bezier curve and click. **Requires nut-js.**
 
 ### `moveAndDoubleClick(initPos, finPos, clickType?, opts?)` → `Promise<void>`
 
-Same as `moveAndClick` but double-clicks. **Requires nut-js.**
+Same as `moveAndClick` but double-clicks. Uses nut-js unless you pass a [driver](#custom-drivers).
 
 ---
 
 ### `move(initPos, finPos, opts?)` → `Promise<void>`
 
-Move the mouse along a Bezier curve without clicking. **Requires nut-js.**
+Move the mouse along a Bezier curve without clicking. Uses nut-js unless you pass a [driver](#custom-drivers).
 
 | Param | Type | Default | Description |
 |-------|------|---------|-------------|
@@ -153,6 +159,30 @@ Move the mouse along a Bezier curve without clicking. **Requires nut-js.**
 | `opts.flip` | `boolean` | `false` | Anchor control points from `initPos` |
 | `opts.steps` | `number` | `100` | Number of points on the curve |
 | `opts.easing` | `string \| function` | `"linear"` | Point spacing: `"linear"`, `"easeIn"`, `"easeOut"`, `"easeInOut"`, or a custom `(t) => number` |
+
+## Custom drivers
+
+`move`, `moveAndClick` and `moveAndDoubleClick` use nut-js by default, but they will drive anything that implements three methods:
+
+```ts
+interface MouseDriver {
+  move(path: { x: number; y: number }[]): Promise<unknown>;
+  click(button: "LEFT" | "MIDDLE" | "RIGHT"): Promise<unknown>;
+  doubleClick(button: "LEFT" | "MIDDLE" | "RIGHT"): Promise<unknown>;
+}
+
+const bezMouse = new BezierMouse({ driver: myDriver });
+await bezMouse.moveAndClick({ x: 100, y: 100 }, { x: 700, y: 700 });
+```
+
+To pick the nut-js build yourself (a different fork, or a preconfigured instance), wrap it with `createNutJsDriver`:
+
+```js
+import * as nut from "@nut-tree-fork/nut-js";
+import { BezierMouse, createNutJsDriver } from "bezier-mouse-js";
+
+const bezMouse = new BezierMouse({ driver: createNutJsDriver(nut, 200) });
+```
 
 ## Using with Playwright
 
