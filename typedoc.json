@@ -1,0 +1,9 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": ["src/index.ts"],
+  "out": "site",
+  "name": "bezier-mouse-js",
+  "includeVersion": true,
+  "excludePrivate": true,
+  "treatWarningsAsErrors": true
+}

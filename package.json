@@ -25,7 +25,8 @@
     "build": "tsup",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test \"test/**/*.test.ts\"",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+    "prepublishOnly": "npm run typecheck && npm test && npm run build",
+    "docs": "typedoc"
   },
   "keywords": [
     "automation",
@@ -71,6 +72,7 @@
     "sinon-chai": "^4.0.1",
     "tsup": "^9.0.0",
     "tsx": "^4.23.16",
+    "typedoc": "^0.28.20",
     "typescript": "^5.0.0"
   },
   "peerDependencies": {
@@ -80,5 +82,8 @@
   "sideEffects": false,
   "engines": {
     "node": ">=18"
+  },
+  "overrides": {
+    "minimatch": "^11.0.13"
   }
 }
