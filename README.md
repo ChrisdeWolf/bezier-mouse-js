@@ -18,9 +18,11 @@ Straight-line mouse movements are a dead giveaway for automation. This library g
 # Core library (curve generation only — works everywhere)
 npm install bezier-mouse-js
 
-# With mouse control (requires @nut-tree/nut-js)
-npm install bezier-mouse-js @nut-tree/nut-js
+# With mouse control (requires nut-js)
+npm install bezier-mouse-js @nut-tree-fork/nut-js
 ```
+
+> **Which nut-js?** `@nut-tree/nut-js` was removed from the public npm registry, so the community fork [`@nut-tree-fork/nut-js`](https://www.npmjs.com/package/@nut-tree-fork/nut-js) is the one to install. If you already have the original `@nut-tree/nut-js` (e.g. from the nut-tree private registry), that works too — whichever is installed gets picked up automatically.
 
 ### ESM
 
@@ -32,7 +34,7 @@ const bezMouse = new BezierMouse();
 // Generate curve points (no dependencies required)
 const points = bezMouse.bezierCurveTo({ x: 100, y: 100 }, { x: 700, y: 700 });
 
-// Move and click (requires @nut-tree/nut-js)
+// Move and click (requires nut-js)
 await bezMouse.moveAndClick({ x: 100, y: 100 }, { x: 700, y: 700 });
 ```
 
@@ -97,7 +99,7 @@ Compute a single pseudo-random Bezier control point. Pure math.
 
 ### `moveAndClick(initPos, finPos, clickType?, opts?)` → `Promise<void>`
 
-Move the mouse along a Bezier curve and click. **Requires `@nut-tree/nut-js`.**
+Move the mouse along a Bezier curve and click. **Requires nut-js.**
 
 | Param | Type | Default | Description |
 |-------|------|---------|-------------|
@@ -113,13 +115,13 @@ Move the mouse along a Bezier curve and click. **Requires `@nut-tree/nut-js`.**
 
 ### `moveAndDoubleClick(initPos, finPos, clickType?, opts?)` → `Promise<void>`
 
-Same as `moveAndClick` but double-clicks. **Requires `@nut-tree/nut-js`.**
+Same as `moveAndClick` but double-clicks. **Requires nut-js.**
 
 ---
 
 ### `move(initPos, finPos, opts?)` → `Promise<void>`
 
-Move the mouse along a Bezier curve without clicking. **Requires `@nut-tree/nut-js`.**
+Move the mouse along a Bezier curve without clicking. **Requires nut-js.**
 
 | Param | Type | Default | Description |
 |-------|------|---------|-------------|

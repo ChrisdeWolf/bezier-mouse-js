@@ -1,4 +1,5 @@
-import chai from "chai";
+import { describe, it, beforeEach, afterEach } from "node:test";
+import * as chai from "chai";
 import sinon from "sinon";
 import sinonChai from "sinon-chai";
 import { BezierMouse } from "../src/BezierMouse.js";
@@ -208,18 +209,30 @@ describe("BezierMouse", () => {
     });
   });
 
-  describe("when @nut-tree/nut-js is not installed", () => {
-    beforeEach(() => {
-      (bezMouse as any).getNutJs = sinon
-        .stub()
-        .rejects(
-          new Error(
-            "bezier-mouse-js: @nut-tree/nut-js is required for mouse control methods. " +
-              "Install it with: npm install @nut-tree/nut-js",
-          ),
-        );
+  describe("axis-aligned moves", () => {
+    const isStraight = (points: { x: number; y: number }[], axis: "x" | "y") =>
+      points.every((p) => p[axis] === points[0][axis]);
+
+    it("still curves a purely horizontal move", () => {
+      const points = bezMouse.bezierCurveTo({ x: 100, y: 300 }, { x: 900, y: 300 });
+      expect(isStraight(points, "y")).to.equal(false);
     });
 
+    it("still curves a purely vertical move", () => {
+      const points = bezMouse.bezierCurveTo({ x: 300, y: 100 }, { x: 300, y: 900 });
+      expect(isStraight(points, "x")).to.equal(false);
+    });
+
+    it("starts and ends exactly on the requested points", () => {
+      const points = bezMouse.bezierCurveTo({ x: 100, y: 300 }, { x: 900, y: 300 });
+      expect(points[0]).to.eql({ x: 100, y: 300 });
+      expect(points[points.length - 1]).to.eql({ x: 900, y: 300 });
+    });
+  });
+
+  // Neither nut-js package is a dev dependency, so these exercise the real
+  // loader rather than a stub.
+  describe("when @nut-tree/nut-js is not installed", () => {
     it("moveAndClick throws a clear error", async () => {
       try {
         await bezMouse.moveAndClick(initPos, finPos);
