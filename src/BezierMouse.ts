@@ -58,10 +58,29 @@ async function loadNutJs(): Promise<NutJsModule> {
 // Minimum share of one axis' travel that the other axis may deviate by.
 const MIN_CROSS_AXIS_SPREAD = 0.25;
 
+/**
+ * Generates human-like mouse paths along cubic Bezier curves.
+ *
+ * The curve methods ({@link BezierMouse.bezierCurveTo},
+ * {@link BezierMouse.cubicBezierCurve}, {@link BezierMouse.getBezierControlPoint})
+ * are pure math and work anywhere. The mouse-control methods
+ * ({@link BezierMouse.move}, {@link BezierMouse.moveAndClick},
+ * {@link BezierMouse.moveAndDoubleClick}) drive the real cursor and need
+ * nut-js installed.
+ *
+ * @example
+ * ```ts
+ * const bezMouse = new BezierMouse();
+ * const points = bezMouse.bezierCurveTo({ x: 100, y: 100 }, { x: 700, y: 700 });
+ * ```
+ */
 export class BezierMouse {
   private mouseSpeed: number;
   private nutJsModule: NutJsModule | null = null;
 
+  /**
+   * @param mouseSpeed - Cursor speed used by the mouse-control methods.
+   */
   constructor(mouseSpeed: number = 100) {
     this.mouseSpeed = mouseSpeed;
   }
@@ -75,6 +94,14 @@ export class BezierMouse {
     return this.nutJsModule;
   }
 
+  /**
+   * Move the cursor along a Bezier curve, then click. Requires nut-js.
+   *
+   * @param initPos - Where the cursor currently is.
+   * @param finPos - Where to click.
+   * @param clickType - Which button to click.
+   * @param opts - Curve options.
+   */
   async moveAndClick(
     initPos: Point,
     finPos: Point,
@@ -86,6 +113,14 @@ export class BezierMouse {
     await nut.mouse.click(nut.Button[clickType]);
   }
 
+  /**
+   * Move the cursor along a Bezier curve, then double-click. Requires nut-js.
+   *
+   * @param initPos - Where the cursor currently is.
+   * @param finPos - Where to double-click.
+   * @param clickType - Which button to click.
+   * @param opts - Curve options.
+   */
   async moveAndDoubleClick(
     initPos: Point,
     finPos: Point,
@@ -97,6 +132,16 @@ export class BezierMouse {
     await nut.mouse.doubleClick(nut.Button[clickType]);
   }
 
+  /**
+   * Move the cursor along a Bezier curve without clicking. Requires nut-js.
+   *
+   * Unless `opts.preciseClick` is set, the cursor lands a few pixels off
+   * `finPos`.
+   *
+   * @param initPos - Where the cursor currently is.
+   * @param finPos - Where to move to.
+   * @param opts - Curve options.
+   */
   async move(
     initPos: Point,
     finPos: Point,
@@ -120,6 +165,17 @@ export class BezierMouse {
     await nut.mouse.move(nutPoints);
   }
 
+  /**
+   * Generate the points of a human-like path between two positions.
+   *
+   * The path always starts exactly on `initPos` and ends exactly on `finPos`.
+   * Each call produces a different curve.
+   *
+   * @param initPos - Start of the path.
+   * @param finPos - End of the path.
+   * @param opts - Curve options.
+   * @returns `opts.steps + 1` points (101 by default).
+   */
   bezierCurveTo(
     initPos: Point,
     finPos: Point,
@@ -130,6 +186,15 @@ export class BezierMouse {
     return LUT.map((point) => ({ x: point.x, y: point.y }));
   }
 
+  /**
+   * Build the underlying random cubic Bezier curve between two positions, as
+   * a {@link https://pomax.github.io/bezierjs/ | bezier-js} `Bezier` object.
+   * Useful if you want to sample or measure the curve yourself.
+   *
+   * @param initPos - Start of the curve.
+   * @param finPos - End of the curve.
+   * @param opts - Curve options.
+   */
   cubicBezierCurve(
     initPos: Point,
     finPos: Point,
@@ -140,6 +205,14 @@ export class BezierMouse {
     return new Bezier([initPos, cntlPt1, cntlPt2, finPos]);
   }
 
+  /**
+   * Compute one pseudo-random control point for a curve between two
+   * positions. A cubic curve uses two of these.
+   *
+   * @param initPos - Start of the curve.
+   * @param finPos - End of the curve.
+   * @param opts - Curve options (`deviation` and `flip` apply).
+   */
   getBezierControlPoint(
     initPos: Point,
     finPos: Point,

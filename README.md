@@ -49,6 +49,8 @@ await bezMouse.moveAndClick({ x: 100, y: 100 }, { x: 700, y: 700 });
 
 ## API
 
+Full generated reference: **[API docs](https://chrisdewolf.github.io/bezier-mouse-js/)**.
+
 ### `new BezierMouse(mouseSpeed?)`
 
 | Param | Type | Default | Description |
