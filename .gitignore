@@ -131,3 +131,5 @@ dist
 
 # Claude
 .claude
+# Generated API docs (built and deployed by CI)
+site
