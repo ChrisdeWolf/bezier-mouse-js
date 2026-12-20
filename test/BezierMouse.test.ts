@@ -227,7 +227,6 @@ describe("BezierMouse", () => {
   });
 
   describe("easing", () => {
-    // A straight diagonal, so distance along the path is easy to reason about.
     const straight = (opts = {}) => {
       const stub = sinon.stub(bezMouse, "getBezierControlPoint");
       stub.onFirstCall().returns({ x: 200, y: 200 });

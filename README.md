@@ -34,6 +34,9 @@ const bezMouse = new BezierMouse();
 // Generate curve points (no dependencies required)
 const points = bezMouse.bezierCurveTo({ x: 100, y: 100 }, { x: 700, y: 700 });
 
+// Same path, with a delay (ms) per point for human pacing
+const timed = bezMouse.timedCurveTo({ x: 100, y: 100 }, { x: 700, y: 700 });
+
 // Move and click (requires nut-js)
 await bezMouse.moveAndClick({ x: 100, y: 100 }, { x: 700, y: 700 });
 ```
@@ -82,10 +85,7 @@ Generate an array of `{x, y}` points along a human-like Bezier curve. Pure math 
 
 ### `timedCurveTo(initPos, finPos, opts?)` → `TimedPoint[]`
 
-Like `bezierCurveTo`, but each point also carries a `delay`: the milliseconds to wait before moving to it. Use it when you drive the mouse yourself and want human pacing, not just a human shape. Pure math — no dependencies required.
-
-- Points are spaced with `"easeInOut"` by default, so the cursor accelerates away from the start and slows into the target.
-- Delays vary slightly from step to step and add up to `opts.duration`.
+Like `bezierCurveTo`, but each point also has a `delay`: the milliseconds to wait before moving to it. Pure math — no dependencies required.
 
 | Param | Type | Default | Description |
 |-------|------|---------|-------------|
