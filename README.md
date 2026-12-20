@@ -2,15 +2,15 @@
 
 Lightweight library to generate human-like mouse movements with [Bezier curves](https://en.wikipedia.org/wiki/B%C3%A9zier_curve).
 
-Straight-line mouse movements are a dead giveaway for automation. This library generates natural, curved paths that look human — plug the points into Playwright, Puppeteer, or any framework that takes `{x, y}` coordinates. Or use the built-in nut-js integration to control the mouse directly.
+Straight-line, constant-speed mouse movements are a dead giveaway for automation. This library generates curved paths with per-point timing. Plug the points into Playwright, Puppeteer, or anything that takes `{x, y}` coordinates, or have it move and click for you through nut-js or your own driver.
 
 <img src="https://github.com/ChrisdeWolf/bezier-mouse-js/assets/30628193/d846f51b-a004-4e5d-8805-db1263565bb2" width="500" />
 
 ### Use cases
 
 - **Browser automation** — Natural mouse paths for Playwright, Puppeteer, or Selenium scripts
-- **Desktop automation** — Control the mouse with human-like movement via nut-js
-- **AI computer-use agents** — Give screen-controlling agents realistic cursor behavior
+- **Desktop automation** — Control the real mouse with human-like movement via nut-js
+- **AI computer-use agents** — Realistic cursor behavior for screen-controlling agents, via a [custom driver](#custom-drivers)
 
 ## Getting Started
 
@@ -37,7 +37,7 @@ const points = bezMouse.bezierCurveTo({ x: 100, y: 100 }, { x: 700, y: 700 });
 // Same path, with a delay (ms) per point for human pacing
 const timed = bezMouse.timedCurveTo({ x: 100, y: 100 }, { x: 700, y: 700 });
 
-// Move and click (requires nut-js)
+// Move and click (requires nut-js or a custom driver)
 await bezMouse.moveAndClick({ x: 100, y: 100 }, { x: 700, y: 700 });
 ```
 
@@ -47,7 +47,7 @@ await bezMouse.moveAndClick({ x: 100, y: 100 }, { x: 700, y: 700 });
 const { BezierMouse } = require("bezier-mouse-js");
 
 const bezMouse = new BezierMouse();
-await bezMouse.moveAndClick({ x: 100, y: 100 }, { x: 700, y: 700 });
+const points = bezMouse.bezierCurveTo({ x: 100, y: 100 }, { x: 700, y: 700 });
 ```
 
 ## API
@@ -136,7 +136,8 @@ Move the mouse along a Bezier curve and click. Uses nut-js unless you pass a [dr
 | `opts.deviation` | `number` | `20` | Curve deviation magnitude |
 | `opts.flip` | `boolean` | `false` | Anchor control points from `initPos` |
 | `opts.steps` | `number` | `100` | Number of points on the curve |
-| `opts.easing` | `string \| function` | `"linear"` | Point spacing: `"linear"`, `"easeIn"`, `"easeOut"`, `"easeInOut"`, or a custom `(t) => number` |
+| `opts.easing` | `string \| function` | `"easeInOut"` | Point spacing (see `bezierCurveTo`) |
+| `opts.duration` | `number` | based on distance | Total time for the move, in ms (custom drivers only; nut-js uses `mouseSpeed`) |
 
 ---
 
@@ -158,31 +159,8 @@ Move the mouse along a Bezier curve without clicking. Uses nut-js unless you pas
 | `opts.deviation` | `number` | `20` | Curve deviation magnitude |
 | `opts.flip` | `boolean` | `false` | Anchor control points from `initPos` |
 | `opts.steps` | `number` | `100` | Number of points on the curve |
-| `opts.easing` | `string \| function` | `"linear"` | Point spacing: `"linear"`, `"easeIn"`, `"easeOut"`, `"easeInOut"`, or a custom `(t) => number` |
-
-## Custom drivers
-
-`move`, `moveAndClick` and `moveAndDoubleClick` use nut-js by default, but they will drive anything that implements three methods:
-
-```ts
-interface MouseDriver {
-  move(path: { x: number; y: number }[]): Promise<unknown>;
-  click(button: "LEFT" | "MIDDLE" | "RIGHT"): Promise<unknown>;
-  doubleClick(button: "LEFT" | "MIDDLE" | "RIGHT"): Promise<unknown>;
-}
-
-const bezMouse = new BezierMouse({ driver: myDriver });
-await bezMouse.moveAndClick({ x: 100, y: 100 }, { x: 700, y: 700 });
-```
-
-To pick the nut-js build yourself (a different fork, or a preconfigured instance), wrap it with `createNutJsDriver`:
-
-```js
-import * as nut from "@nut-tree-fork/nut-js";
-import { BezierMouse, createNutJsDriver } from "bezier-mouse-js";
-
-const bezMouse = new BezierMouse({ driver: createNutJsDriver(nut, 200) });
-```
+| `opts.easing` | `string \| function` | `"easeInOut"` | Point spacing (see `bezierCurveTo`) |
+| `opts.duration` | `number` | based on distance | Total time for the move, in ms (custom drivers only; nut-js uses `mouseSpeed`) |
 
 ## Using with Playwright
 
@@ -206,26 +184,57 @@ for (const point of path) {
 await page.mouse.click(500, 300);
 ```
 
-## Using with Puppeteer
+Puppeteer is the same: its `page.mouse.move` and `page.mouse.click` take the same arguments.
+
+## Custom drivers
+
+`move`, `moveAndClick` and `moveAndDoubleClick` use nut-js by default. To use something else, pass a driver with these three methods. `move` receives the output of `timedCurveTo`, so each point has a `delay`.
+
+```ts
+interface MouseDriver {
+  move(path: { x: number; y: number; delay: number }[]): Promise<unknown>;
+  click(button: "LEFT" | "MIDDLE" | "RIGHT"): Promise<unknown>;
+  doubleClick(button: "LEFT" | "MIDDLE" | "RIGHT"): Promise<unknown>;
+}
+```
+
+Example: a Playwright driver.
 
 ```js
 import { setTimeout as sleep } from "node:timers/promises";
 import { BezierMouse } from "bezier-mouse-js";
-import puppeteer from "puppeteer";
 
-const browser = await puppeteer.launch();
-const page = await browser.newPage();
-await page.goto("https://example.com");
+const press = async (button, clickCount) => {
+  await page.mouse.down({ button: button.toLowerCase(), clickCount });
+  await page.mouse.up({ button: button.toLowerCase(), clickCount });
+};
 
-const bezMouse = new BezierMouse();
-const path = bezMouse.timedCurveTo({ x: 100, y: 100 }, { x: 500, y: 300 });
+const bezMouse = new BezierMouse({
+  driver: {
+    async move(path) {
+      for (const point of path) {
+        await sleep(point.delay);
+        await page.mouse.move(point.x, point.y);
+      }
+    },
+    click: (button) => press(button, 1),
+    doubleClick: async (button) => {
+      await press(button, 1);
+      await press(button, 2);
+    },
+  },
+});
 
-// Each point says how long to wait before moving to it
-for (const point of path) {
-  await sleep(point.delay);
-  await page.mouse.move(point.x, point.y);
-}
-await page.mouse.click(500, 300);
+await bezMouse.moveAndClick({ x: 100, y: 100 }, { x: 500, y: 300 });
+```
+
+To choose the nut-js build yourself, wrap it with `createNutJsDriver`:
+
+```js
+import * as nut from "@nut-tree-fork/nut-js";
+import { BezierMouse, createNutJsDriver } from "bezier-mouse-js";
+
+const bezMouse = new BezierMouse({ driver: createNutJsDriver(nut, 200) });
 ```
 
 ## Demo

@@ -91,7 +91,7 @@ export class BezierMouse {
     initPos: Point,
     finPos: Point,
     clickType: ClickType = "LEFT",
-    opts: BezierMouseOptions = {}
+    opts: TimedPathOptions = {}
   ): Promise<void> {
     const driver = await this.getDriver();
     await this.move(initPos, finPos, opts);
@@ -110,7 +110,7 @@ export class BezierMouse {
     initPos: Point,
     finPos: Point,
     clickType: ClickType = "LEFT",
-    opts: BezierMouseOptions = {}
+    opts: TimedPathOptions = {}
   ): Promise<void> {
     const driver = await this.getDriver();
     await this.move(initPos, finPos, opts);
@@ -130,7 +130,7 @@ export class BezierMouse {
   async move(
     initPos: Point,
     finPos: Point,
-    opts: BezierMouseOptions = {}
+    opts: TimedPathOptions = {}
   ): Promise<void> {
     const driver = await this.getDriver();
     let finishPosition = finPos;
@@ -140,7 +140,7 @@ export class BezierMouse {
         y: finPos.y + utils.randint(0, MAX_LANDING_OFFSET),
       };
     }
-    await driver.move(this.bezierCurveTo(initPos, finishPosition, opts));
+    await driver.move(this.timedCurveTo(initPos, finishPosition, opts));
   }
 
   /**
