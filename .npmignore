@@ -2,9 +2,6 @@
 .github
 .gitignore
 
-# Ignore docs
-docs
-
 # Ignore source & tests
 src
 test

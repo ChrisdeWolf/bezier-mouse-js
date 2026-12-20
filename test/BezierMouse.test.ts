@@ -152,6 +152,102 @@ describe("BezierMouse", () => {
     });
   });
 
+  describe("easing", () => {
+    const straight = (opts = {}) => {
+      const stub = sinon.stub(bezMouse, "getBezierControlPoint");
+      stub.onFirstCall().returns({ x: 200, y: 200 });
+      stub.onSecondCall().returns({ x: 300, y: 300 });
+      try {
+        return bezMouse.bezierCurveTo({ x: 0, y: 0 }, { x: 300, y: 300 }, opts);
+      } finally {
+        stub.restore();
+      }
+    };
+    const gaps = (points: { x: number; y: number }[]) =>
+      points.slice(1).map((p, i) => p.x - points[i].x);
+
+    it("defaults to evenly spaced points (linear)", () => {
+      expect(straight({ steps: 4 })).to.eql(straight({ steps: 4, easing: "linear" }));
+    });
+
+    it("easeInOut bunches points at both ends and spreads them in the middle", () => {
+      const g = gaps(straight({ steps: 10, easing: "easeInOut" }));
+      expect(g[0]).to.be.lessThan(g[5]);
+      expect(g[9]).to.be.lessThan(g[5]);
+    });
+
+    it("easeIn starts slow, easeOut ends slow", () => {
+      const easeIn = gaps(straight({ steps: 10, easing: "easeIn" }));
+      const easeOut = gaps(straight({ steps: 10, easing: "easeOut" }));
+      expect(easeIn[0]).to.be.lessThan(easeIn[9]);
+      expect(easeOut[9]).to.be.lessThan(easeOut[0]);
+    });
+
+    it("accepts a custom easing function", () => {
+      const points = straight({ steps: 2, easing: () => 0.25 });
+      expect(points[1]).to.eql(straight({ steps: 4 })[1]);
+    });
+
+    it("always starts and ends exactly on target, whatever the easing returns", () => {
+      for (const easing of ["easeIn", "easeOut", "easeInOut", () => 7] as const) {
+        const points = straight({ steps: 5, easing });
+        expect(points[0]).to.eql({ x: 0, y: 0 });
+        expect(points[5]).to.eql({ x: 300, y: 300 });
+      }
+    });
+
+    it("rejects an unknown easing name", () => {
+      expect(() => straight({ easing: "bouncy" as any })).to.throw(/unknown easing "bouncy"/);
+    });
+  });
+
+  describe("timedCurveTo", () => {
+    const total = (points: { delay: number }[]) =>
+      points.reduce((sum, p) => sum + p.delay, 0);
+
+    it("returns steps+1 points, each with a delay", () => {
+      const points = bezMouse.timedCurveTo(initPos, finPos, { steps: 20 });
+      expect(points).to.have.lengthOf(21);
+      for (const p of points) expect(p).to.have.all.keys("x", "y", "delay");
+    });
+
+    it("has no delay before the first point", () => {
+      expect(bezMouse.timedCurveTo(initPos, finPos)[0].delay).to.equal(0);
+    });
+
+    it("delays add up to opts.duration", () => {
+      const points = bezMouse.timedCurveTo(initPos, finPos, { duration: 1234 });
+      expect(total(points)).to.be.closeTo(1234, 1e-6);
+    });
+
+    it("varies the delay from step to step", () => {
+      const delays = bezMouse.timedCurveTo(initPos, finPos).slice(1).map((p) => p.delay);
+      expect(new Set(delays).size).to.be.greaterThan(1);
+    });
+
+    it("by default takes longer for longer moves, but less than proportionally", () => {
+      const short = total(bezMouse.timedCurveTo({ x: 0, y: 0 }, { x: 100, y: 0 }));
+      const long = total(bezMouse.timedCurveTo({ x: 0, y: 0 }, { x: 1000, y: 0 }));
+      expect(long).to.be.greaterThan(short);
+      expect(long).to.be.lessThan(short * 10);
+    });
+
+    it("uses easeInOut spacing unless told otherwise", () => {
+      const spy = sinon.spy(bezMouse, "bezierCurveTo");
+      bezMouse.timedCurveTo(initPos, finPos);
+      bezMouse.timedCurveTo(initPos, finPos, { easing: "linear" });
+      expect(spy.firstCall.args[2]).to.include({ easing: "easeInOut" });
+      expect(spy.secondCall.args[2]).to.include({ easing: "linear" });
+      spy.restore();
+    });
+
+    it("starts and ends exactly on the requested points", () => {
+      const points = bezMouse.timedCurveTo(initPos, finPos);
+      expect(points[0]).to.include(initPos);
+      expect(points[points.length - 1]).to.include(finPos);
+    });
+  });
+
   describe("cubicBezierCurve", () => {
     beforeEach(() => {
       sinon.stub(bezMouse, "getBezierControlPoint").returns({ x: 12, y: 12 });

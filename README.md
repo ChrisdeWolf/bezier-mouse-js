@@ -34,6 +34,9 @@ const bezMouse = new BezierMouse();
 // Generate curve points (no dependencies required)
 const points = bezMouse.bezierCurveTo({ x: 100, y: 100 }, { x: 700, y: 700 });
 
+// Same path, with a delay (ms) per point for human pacing
+const timed = bezMouse.timedCurveTo({ x: 100, y: 100 }, { x: 700, y: 700 });
+
 // Move and click (requires nut-js)
 await bezMouse.moveAndClick({ x: 100, y: 100 }, { x: 700, y: 700 });
 ```
@@ -48,6 +51,8 @@ await bezMouse.moveAndClick({ x: 100, y: 100 }, { x: 700, y: 700 });
 ```
 
 ## API
+
+Full generated reference: **[API docs](https://chrisdewolf.github.io/bezier-mouse-js/)**.
 
 ### `new BezierMouse(mouseSpeed?)`
 
@@ -68,6 +73,21 @@ Generate an array of `{x, y}` points along a human-like Bezier curve. Pure math 
 | `opts.deviation` | `number` | `20` | Curve deviation magnitude. Larger = more curve |
 | `opts.flip` | `boolean` | `false` | Anchor control points from `initPos` instead of `finPos` |
 | `opts.steps` | `number` | `100` | Number of points on the curve |
+| `opts.easing` | `string \| function` | `"linear"` | Point spacing: `"linear"`, `"easeIn"`, `"easeOut"`, `"easeInOut"`, or a custom `(t) => number` |
+
+---
+
+### `timedCurveTo(initPos, finPos, opts?)` → `TimedPoint[]`
+
+Like `bezierCurveTo`, but each point also has a `delay`: the milliseconds to wait before moving to it. Pure math — no dependencies required.
+
+| Param | Type | Default | Description |
+|-------|------|---------|-------------|
+| `initPos` | `{x, y}` | — | Starting position |
+| `finPos` | `{x, y}` | — | Target position |
+| `opts.duration` | `number` | based on distance | Total time for the move, in ms. By default roughly 0.5s for 100px and 0.85s for 800px |
+| `opts.easing` | `string \| function` | `"easeInOut"` | Point spacing (see `bezierCurveTo`) |
+| `opts.deviation`, `opts.flip`, `opts.steps` | | | Same as `bezierCurveTo` |
 
 ---
 
@@ -110,6 +130,7 @@ Move the mouse along a Bezier curve and click. **Requires nut-js.**
 | `opts.deviation` | `number` | `20` | Curve deviation magnitude |
 | `opts.flip` | `boolean` | `false` | Anchor control points from `initPos` |
 | `opts.steps` | `number` | `100` | Number of points on the curve |
+| `opts.easing` | `string \| function` | `"linear"` | Point spacing: `"linear"`, `"easeIn"`, `"easeOut"`, `"easeInOut"`, or a custom `(t) => number` |
 
 ---
 
@@ -131,10 +152,12 @@ Move the mouse along a Bezier curve without clicking. **Requires nut-js.**
 | `opts.deviation` | `number` | `20` | Curve deviation magnitude |
 | `opts.flip` | `boolean` | `false` | Anchor control points from `initPos` |
 | `opts.steps` | `number` | `100` | Number of points on the curve |
+| `opts.easing` | `string \| function` | `"linear"` | Point spacing: `"linear"`, `"easeIn"`, `"easeOut"`, `"easeInOut"`, or a custom `(t) => number` |
 
 ## Using with Playwright
 
 ```js
+import { setTimeout as sleep } from "node:timers/promises";
 import { BezierMouse } from "bezier-mouse-js";
 import { chromium } from "playwright";
 
@@ -143,14 +166,11 @@ const page = await browser.newPage();
 await page.goto("https://example.com");
 
 const bezMouse = new BezierMouse();
-const points = bezMouse.bezierCurveTo(
-  { x: 100, y: 100 },
-  { x: 500, y: 300 },
-  { steps: 50 }
-);
+const path = bezMouse.timedCurveTo({ x: 100, y: 100 }, { x: 500, y: 300 });
 
-// Move through each point with a small delay for natural movement
-for (const point of points) {
+// Each point says how long to wait before moving to it
+for (const point of path) {
+  await sleep(point.delay);
   await page.mouse.move(point.x, point.y);
 }
 await page.mouse.click(500, 300);
@@ -159,6 +179,7 @@ await page.mouse.click(500, 300);
 ## Using with Puppeteer
 
 ```js
+import { setTimeout as sleep } from "node:timers/promises";
 import { BezierMouse } from "bezier-mouse-js";
 import puppeteer from "puppeteer";
 
@@ -167,13 +188,11 @@ const page = await browser.newPage();
 await page.goto("https://example.com");
 
 const bezMouse = new BezierMouse();
-const points = bezMouse.bezierCurveTo(
-  { x: 100, y: 100 },
-  { x: 500, y: 300 },
-  { steps: 50 }
-);
+const path = bezMouse.timedCurveTo({ x: 100, y: 100 }, { x: 500, y: 300 });
 
-for (const point of points) {
+// Each point says how long to wait before moving to it
+for (const point of path) {
+  await sleep(point.delay);
   await page.mouse.move(point.x, point.y);
 }
 await page.mouse.click(500, 300);
