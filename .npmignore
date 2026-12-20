@@ -12,3 +12,4 @@ test
 # Ignore config files
 tsconfig.json
 tsup.config.ts
+typedoc.json
