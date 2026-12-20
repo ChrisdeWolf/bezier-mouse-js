@@ -65,7 +65,6 @@ export class BezierMouse {
   private mouseSpeed: number;
   private driver: MouseDriver | null;
 
-  /** @param config - A {@link BezierMouseConfig}, or just the mouse speed. */
   constructor(config: number | BezierMouseConfig = {}) {
     const { mouseSpeed = 100, driver = null } =
       typeof config === "number" ? { mouseSpeed: config } : config;

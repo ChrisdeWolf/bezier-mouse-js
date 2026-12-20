@@ -11,12 +11,7 @@ export interface NutJsLike {
   Point: new (x: number, y: number) => Point;
 }
 
-const NUT_JS_LOADERS: Array<() => Promise<unknown>> = [
-  // @ts-ignore optional peer dependency
-  () => import("@nut-tree-fork/nut-js"),
-  // @ts-ignore optional peer dependency
-  () => import("@nut-tree/nut-js"),
-];
+const NUT_JS_PACKAGES = ["@nut-tree-fork/nut-js", "@nut-tree/nut-js"];
 
 function isModuleNotFound(err: unknown): boolean {
   const code = (err as { code?: string } | null)?.code;
@@ -24,9 +19,9 @@ function isModuleNotFound(err: unknown): boolean {
 }
 
 async function loadNutJs(): Promise<NutJsLike> {
-  for (const load of NUT_JS_LOADERS) {
+  for (const name of NUT_JS_PACKAGES) {
     try {
-      const mod = (await load()) as NutJsLike & { default?: NutJsLike };
+      const mod = (await import(name)) as NutJsLike & { default?: NutJsLike };
       return mod.mouse ? mod : (mod.default ?? mod);
     } catch (err) {
       if (!isModuleNotFound(err)) throw err;
@@ -39,7 +34,6 @@ async function loadNutJs(): Promise<NutJsLike> {
   );
 }
 
-/** Wrap a nut-js module as a {@link MouseDriver}. */
 export function createNutJsDriver(
   nut: NutJsLike,
   mouseSpeed?: number

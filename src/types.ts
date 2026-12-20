@@ -55,7 +55,6 @@ export interface TimedPoint extends Point {
 /** Which mouse button to press. */
 export type ClickType = "LEFT" | "MIDDLE" | "RIGHT";
 
-/** What moves and clicks the mouse. Implement it to use something other than nut-js. */
 export interface MouseDriver {
   move(path: Point[]): Promise<unknown>;
   click(button: ClickType): Promise<unknown>;
@@ -63,8 +62,6 @@ export interface MouseDriver {
 }
 
 export interface BezierMouseConfig {
-  /** Speed for the built-in nut-js driver. Default `100`. */
   mouseSpeed?: number;
-  /** Defaults to nut-js. */
   driver?: MouseDriver;
 }
