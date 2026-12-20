@@ -56,7 +56,7 @@ export interface TimedPoint extends Point {
 export type ClickType = "LEFT" | "MIDDLE" | "RIGHT";
 
 export interface MouseDriver {
-  move(path: Point[]): Promise<unknown>;
+  move(path: TimedPoint[]): Promise<unknown>;
   click(button: ClickType): Promise<unknown>;
   doubleClick(button: ClickType): Promise<unknown>;
 }

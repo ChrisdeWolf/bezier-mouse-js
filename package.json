@@ -38,7 +38,11 @@
     "testing",
     "ui-testing",
     "human-like",
-    "cursor"
+    "cursor",
+    "playwright",
+    "puppeteer",
+    "computer-use",
+    "human-mouse"
   ],
   "author": "ChrisdeWolf",
   "license": "MIT",

@@ -109,16 +109,6 @@ describe("BezierMouse", () => {
       await bezMouse.move(initPos, finPos);
       expect(mockNut.mouse.move).to.have.been.calledOnce;
     });
-
-    it("by default applies a slightly random deviation to the finish position", async () => {
-      await bezMouse.move(initPos, finPos);
-      expect(utils.randint).to.have.callCount(6);
-    });
-
-    it("can use exact finish position coordinates by passing opts.preciseClick", async () => {
-      await bezMouse.move(initPos, finPos, { preciseClick: true });
-      expect(utils.randint).to.have.callCount(4);
-    });
   });
 
   describe("custom driver", () => {
@@ -133,11 +123,11 @@ describe("BezierMouse", () => {
       bezMouse = new BezierMouse({ driver });
     });
 
-    it("move hands the driver the whole path as plain points", async () => {
+    it("move hands the driver the whole path", async () => {
       await bezMouse.move(initPos, finPos, { steps: 10 });
       const path = driver.move.firstCall.args[0];
       expect(path).to.have.lengthOf(11);
-      expect(path[0]).to.eql(initPos);
+      expect(path[0]).to.include(initPos);
     });
 
     it("moveAndClick moves, then clicks with the button name", async () => {
@@ -152,9 +142,16 @@ describe("BezierMouse", () => {
       expect(driver.move).to.have.been.calledBefore(driver.doubleClick);
     });
 
+    it("gives the driver a delay for every point, adding up to opts.duration", async () => {
+      await bezMouse.move(initPos, finPos, { duration: 500 });
+      const path = driver.move.firstCall.args[0];
+      expect(path[0].delay).to.equal(0);
+      expect(path.reduce((sum: number, p: any) => sum + p.delay, 0)).to.be.closeTo(500, 1e-6);
+    });
+
     it("lands exactly on target with opts.preciseClick", async () => {
       await bezMouse.move(initPos, finPos, { preciseClick: true });
-      expect(driver.move.firstCall.args[0].at(-1)).to.eql(finPos);
+      expect(driver.move.firstCall.args[0].at(-1)).to.include(finPos);
     });
 
     it("otherwise lands within a few pixels of the target", async () => {
