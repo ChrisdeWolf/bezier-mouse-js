@@ -55,42 +55,16 @@ export interface TimedPoint extends Point {
 /** Which mouse button to press. */
 export type ClickType = "LEFT" | "MIDDLE" | "RIGHT";
 
-/**
- * What actually moves and clicks the mouse. Implement this to use
- * {@link BezierMouse.move} and friends with something other than nut-js —
- * a browser page, a remote desktop, a robot arm, a test double.
- *
- * @example A Playwright driver
- * ```ts
- * const driver: MouseDriver = {
- *   async move(path) {
- *     for (const p of path) await page.mouse.move(p.x, p.y);
- *   },
- *   click: (button) => page.mouse.down({ button: button.toLowerCase() })
- *     .then(() => page.mouse.up({ button: button.toLowerCase() })),
- *   doubleClick: async (button) => { ... },
- * };
- * ```
- */
+/** What moves and clicks the mouse. Implement it to use something other than nut-js. */
 export interface MouseDriver {
-  /** Move the cursor through each point of `path`, in order. */
   move(path: Point[]): Promise<unknown>;
-  /** Click `button` at the current cursor position. */
   click(button: ClickType): Promise<unknown>;
-  /** Double-click `button` at the current cursor position. */
   doubleClick(button: ClickType): Promise<unknown>;
 }
 
-/** Constructor options for {@link BezierMouse}. */
 export interface BezierMouseConfig {
-  /**
-   * Cursor speed for the built-in nut-js driver. Ignored when `driver` is
-   * given.
-   * @defaultValue 100
-   */
+  /** Speed for the built-in nut-js driver. Default `100`. */
   mouseSpeed?: number;
-  /**
-   * What moves and clicks the mouse. Defaults to nut-js, loaded on first use.
-   */
+  /** Defaults to nut-js. */
   driver?: MouseDriver;
 }

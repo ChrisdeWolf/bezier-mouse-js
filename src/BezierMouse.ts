@@ -40,7 +40,6 @@ function estimateDuration(distance: number): number {
 
 const DELAY_JITTER_PERCENT = 25;
 
-// Without preciseClick, land up to this many pixels off target on each axis.
 const MAX_LANDING_OFFSET = 4;
 
 // Minimum share of one axis' travel that the other axis may deviate by.
@@ -53,8 +52,8 @@ const MIN_CROSS_AXIS_SPREAD = 0.25;
  * {@link BezierMouse.cubicBezierCurve}, {@link BezierMouse.getBezierControlPoint})
  * are pure math and work anywhere. The mouse-control methods
  * ({@link BezierMouse.move}, {@link BezierMouse.moveAndClick},
- * {@link BezierMouse.moveAndDoubleClick}) drive a real cursor: through nut-js
- * by default, or through any {@link MouseDriver} passed to the constructor.
+ * {@link BezierMouse.moveAndDoubleClick}) drive the real cursor and need
+ * nut-js installed, or a custom {@link MouseDriver}.
  *
  * @example
  * ```ts
@@ -66,16 +65,7 @@ export class BezierMouse {
   private mouseSpeed: number;
   private driver: MouseDriver | null;
 
-  /**
-   * @param config - A {@link BezierMouseConfig}, or just the mouse speed.
-   *
-   * @example
-   * ```ts
-   * new BezierMouse();                 // nut-js, default speed
-   * new BezierMouse(250);              // nut-js, custom speed
-   * new BezierMouse({ driver });       // your own mouse driver
-   * ```
-   */
+  /** @param config - A {@link BezierMouseConfig}, or just the mouse speed. */
   constructor(config: number | BezierMouseConfig = {}) {
     const { mouseSpeed = 100, driver = null } =
       typeof config === "number" ? { mouseSpeed: config } : config;
@@ -91,7 +81,7 @@ export class BezierMouse {
   }
 
   /**
-   * Move the cursor along a Bezier curve, then click. Uses nut-js unless a driver was given.
+   * Move the cursor along a Bezier curve, then click. Requires nut-js or a custom driver.
    *
    * @param initPos - Where the cursor currently is.
    * @param finPos - Where to click.
@@ -110,7 +100,7 @@ export class BezierMouse {
   }
 
   /**
-   * Move the cursor along a Bezier curve, then double-click. Uses nut-js unless a driver was given.
+   * Move the cursor along a Bezier curve, then double-click. Requires nut-js or a custom driver.
    *
    * @param initPos - Where the cursor currently is.
    * @param finPos - Where to double-click.
@@ -129,7 +119,7 @@ export class BezierMouse {
   }
 
   /**
-   * Move the cursor along a Bezier curve without clicking. Uses nut-js unless a driver was given.
+   * Move the cursor along a Bezier curve without clicking. Requires nut-js or a custom driver.
    *
    * Unless `opts.preciseClick` is set, the cursor lands a few pixels off
    * `finPos`.
