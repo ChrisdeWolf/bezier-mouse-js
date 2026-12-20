@@ -54,3 +54,14 @@ export interface TimedPoint extends Point {
 
 /** Which mouse button to press. */
 export type ClickType = "LEFT" | "MIDDLE" | "RIGHT";
+
+export interface MouseDriver {
+  move(path: Point[]): Promise<unknown>;
+  click(button: ClickType): Promise<unknown>;
+  doubleClick(button: ClickType): Promise<unknown>;
+}
+
+export interface BezierMouseConfig {
+  mouseSpeed?: number;
+  driver?: MouseDriver;
+}
