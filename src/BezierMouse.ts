@@ -67,7 +67,6 @@ const EASINGS: Record<Exclude<Easing, EasingFunction>, EasingFunction> = {
   linear: (t) => t,
   easeIn: (t) => t * t,
   easeOut: (t) => 1 - (1 - t) * (1 - t),
-  // minimum-jerk profile
   easeInOut: (t) => t * t * t * (10 + t * (6 * t - 15)),
 };
 
@@ -83,7 +82,6 @@ function resolveEasing(easing: Easing = "linear"): EasingFunction {
   return fn;
 }
 
-// Fitts's-law-shaped estimate in ms: ~0.5s for 100px, ~0.85s for 800px.
 function estimateDuration(distance: number): number {
   return 150 + 110 * log2(distance / 10 + 1);
 }
@@ -221,7 +219,6 @@ export class BezierMouse {
     const ease = resolveEasing(opts.easing);
     const points: Point[] = [];
     for (let i = 0; i <= steps; i++) {
-      // Pin the ends in case a custom easing doesn't return exactly 0 and 1.
       const t = i === 0 ? 0 : i === steps ? 1 : min(1, max(0, ease(i / steps)));
       const { x, y } = curve.get(t);
       points.push({ x, y });
@@ -229,19 +226,7 @@ export class BezierMouse {
     return points;
   }
 
-  /**
-   * Like {@link BezierMouse.bezierCurveTo}, but each point also carries the
-   * `delay` (ms) to wait before moving to it. Defaults to `"easeInOut"`
-   * easing; delays add up to `opts.duration`.
-   *
-   * @example
-   * ```ts
-   * for (const point of bezMouse.timedCurveTo(from, to)) {
-   *   await sleep(point.delay);
-   *   await page.mouse.move(point.x, point.y);
-   * }
-   * ```
-   */
+  /** Like {@link BezierMouse.bezierCurveTo}, with a `delay` (ms) on each point. */
   timedCurveTo(
     initPos: Point,
     finPos: Point,
@@ -254,7 +239,6 @@ export class BezierMouse {
     const distance = hypot(finPos.x - initPos.x, finPos.y - initPos.y);
     const duration = max(0, opts.duration ?? estimateDuration(distance));
 
-    // Jittered weight per step, normalised so delays sum to `duration`.
     const weights = points
       .slice(1)
       .map(() =>

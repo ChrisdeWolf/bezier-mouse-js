@@ -4,13 +4,8 @@ export interface Point {
   y: number;
 }
 
-/** Maps progress through the move (0–1) to progress along the curve (0–1). */
 export type EasingFunction = (t: number) => number;
 
-/**
- * How points are spaced along the curve, which sets the speed profile.
- * `"easeInOut"` accelerates out of the start and slows into the target.
- */
 export type Easing =
   | "linear"
   | "easeIn"
@@ -37,10 +32,7 @@ export interface BezierMouseOptions {
    * @defaultValue 100
    */
   steps?: number;
-  /**
-   * How points are spaced along the curve.
-   * @defaultValue `"linear"` (`"easeInOut"` for {@link BezierMouse.timedCurveTo})
-   */
+  /** Point spacing along the curve. Default `"linear"`. */
   easing?: Easing;
   /**
    * Finish exactly on the requested position. When `false`, mouse-control
@@ -50,9 +42,8 @@ export interface BezierMouseOptions {
   preciseClick?: boolean;
 }
 
-/** Options for {@link BezierMouse.timedCurveTo}. */
 export interface TimedPathOptions extends BezierMouseOptions {
-  /** Total time for the move, in ms. Defaults to an estimate from the distance. */
+  /** Total time for the move, in ms. */
   duration?: number;
 }
 
